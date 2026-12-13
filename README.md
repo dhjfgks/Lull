@@ -1,6 +1,6 @@
 # Lull · Quietly watching. Barely waking.
 
-macOS 13+ 菜单栏工具，Phase 4 进行中 · CPU、内存、网络、进程、磁盘及短期历史。概览、历史和磁盘页的自动模式在 Dashboard 聚焦时约每秒更新，失焦或选择节能时约每 3 秒更新。进程页约每 3 秒更新。关闭、隐藏或最小化窗口时停采。首个 CPU 和网络样本只建立基线。
+macOS 13+ 菜单栏工具，Phase 4 进行中 · CPU、内存、网络、进程、磁盘及短期历史。概览、历史和磁盘页的自动模式在 Dashboard 聚焦时约每秒更新，失焦或选择节能时约每 3 秒更新。进程页约每 3 秒更新。分项图标模式下关闭、隐藏或最小化窗口时停采；紧凑单栏为维持活动条会继续低频采样。首个 CPU 和网络样本只建立基线。
 
 ## 运行
 
@@ -13,7 +13,7 @@ sh scripts/bundle.sh
 open target/Lull.app
 ```
 
-首次启动只在菜单栏显示五枚状态项图标（CPU / 内存 / 网络 / 磁盘 / 电池，均不显示 Dock 图标）。**单击任一图标弹出对应面板**（内存为已用/构成/点阵历史/压力与交换/Top 进程，与 Pulse 同款的原生 NSPopover；其余为关键数值行），打开另一枚会切换面板，再次单击或点面板外关闭；**右键（或 Control+单击）任一图标**弹出菜单，可打开 Dashboard 或退出。所有面板关闭时不采样。面板里也有「打开 Lull」和「退出」。若图标被刘海遮挡，可用下面的命令直接打开或退出：
+首次启动在菜单栏显示一个紧凑状态项（不显示 Dock 图标）：电池圆环 + 中心 Lull 波形 + 底部网络活动点 + 右侧 CPU/内存活动条。**鼠标悬停打开概览**（CPU、内存、网络、磁盘、电池的关键值），**悬停概览任一行时详情从侧边弹出，概览保持不动**（内存为已用/构成/点阵历史/压力与交换/Top 进程，与 Pulse 同款的原生 NSPopover；其余为关键数值行）；点面板外关闭。CPU/内存条在高负载时变为橙色、90% 以上为红色；接通电源时电池环为绿色，电量 20% 及以下为红色。**右键（或 Control+单击）**弹出菜单，可打开 Dashboard 或退出。设置页可在「紧凑单栏」与「分项」之间切换；分项模式为五枚独立状态项（CPU / 内存 / 网络 / 磁盘 / 电池），单击任一图标弹出对应面板。紧凑单栏会持续采样以维持活动条（无面板时约每 3 秒）；分项模式选择「仅图标」时，所有面板关闭即停采。面板里也有「打开 Lull」和「退出」。若图标被刘海遮挡，可用下面的命令直接打开或退出：
 
 ```sh
 target/release/lull-ui --open
@@ -22,7 +22,7 @@ target/release/lull-ui --processes
 target/release/lull-ui --disk
 target/release/lull-ui --hardware
 target/release/lull-ui --eco  # 打开并选择节能模式
-target/release/lull-ui --popover  # 弹出菜单栏内存面板
+target/release/lull-ui --popover  # 弹出菜单栏概览（分项布局为内存面板）
 target/release/lull-ui --quit
 ```
 
@@ -52,6 +52,8 @@ target/release/lullmon disk 2
 
 两种报告间隔默认 1 秒，可设 1–60 秒；进程默认显示前 20，最多 10000。CPU 是百分比，Physical Footprint 是字节，磁盘速率是字节/秒，start_unix_us 为 Unix 微秒。名称来自内核短名，可能截断。默认无子命令的快照不采进程或磁盘。
 
+进程详情会显示 PID、PPID、PGID、进程组成员及各自的 PID，可单击成员切换；「退出 / 强制退出」需要二次确认，分别发送 SIGTERM / SIGKILL。命令路径旁有复制按钮。详情展开后进程表保留读写列，可横向滚动查看。
+
 磁盘容量来自 /System/Volumes/Data。已分配按总块数减空闲块数计算，APFS 共享空间使它不等于该卷独占文件大小。吞吐量是所有可见块存储驱动计数差分，可能包含磁盘映像等虚拟设备；不等于数据卷或内置 SSD 的独立物理吞吐量。缓存、写回和不同统计层会使进程与设备读写量不一致。
 
 ## 阅读 Dashboard
@@ -71,6 +73,10 @@ cargo deny --locked check advisories  # 需另装 cargo-deny
 rustup target add x86_64-apple-darwin
 cargo build --locked --workspace --release --target x86_64-apple-darwin
 ```
+
+## 更新
+
+设置页和窗口底部有「检查更新」。点击后读取 `https://github.com/dhjfgks/Lull/releases/latest` 的跳转，从最终 URL 解析最新 tag；**不访问 `api.github.com`，不发送设备信息，也没有后台自动检查**。发现新版本时打开 GitHub Release 页面手动下载；仓库尚未发布 Release 时会显示对应提示。
 
 ## 实验性硬件读数
 
