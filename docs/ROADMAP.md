@@ -12,3 +12,4 @@
 - Phase 4 第三批：Dashboard 视觉重构（侧栏导航、统一概览卡片、磁盘/历史/硬件卡片）；紧凑单栏与侧边二级详情；设置页和底栏加入非 API 的 GitHub Releases 更新检查。更新路径需在发布首个 Release 后验证。
 - Phase 4 第四批：进程详情增加 CPU/内存点阵、PID/PPID/PGID、成员选择与命令复制；退出/强制退出改为二次确认，信号封装在 lull-macos；进程表恢复读写列并支持横向滚动。CPU 概览增加单核条与温度，菜单栏 CPU 详情增加逐核心视图。
 - Phase 4 第五批：设置页可显式覆盖更新通道；进程扫描缓存路径并去掉重复 rusage，进程页周期改为约 5 秒；版本增加 dev/preview/stable 通道，正式版走 releases/latest、预览版解析 releases.atom、开发版跳过更新检查。
+- Phase 5 第一批：添加 `scripts/release.sh` 和 GitHub Actions Release workflow；版本号、tag、Universal 构建、zip/SHA-256 与 Release 发布统一为一条命令。

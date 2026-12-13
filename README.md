@@ -184,6 +184,19 @@ open target/Lull.app
 
 工程约束和 agent 协作规则见 [CLAUDE.md](CLAUDE.md) 与 [AGENTS.md](AGENTS.md)。
 
+## 发布
+
+一条命令完成版本号、tag 和 Release：
+
+```sh
+./scripts/release.sh 0.2.0
+./scripts/release.sh 0.2.0-preview.1
+```
+
+脚本要求当前在 `main` 且工作区干净；它会更新 `Cargo.toml`、`Info.plist` 和 `Cargo.lock`，运行 fmt / clippy / test，然后创建 `v<version>` tag 并推送。GitHub Actions 会在 macOS runner 上重新检查、构建 arm64 + x86_64 Universal app、ad hoc 签名、生成 zip 与 SHA-256，并创建 Release。带 `-preview.N` 的 tag 会自动发布为 prerelease。
+
+发布包未经过 Apple 公证；首次打开可能需要在「系统设置 → 隐私与安全性」选择「仍要打开」。只预览版本号变化可运行 `DRY_RUN=1 ./scripts/release.sh ...`。
+
 ## 文档
 
 | 文档 | 内容 |

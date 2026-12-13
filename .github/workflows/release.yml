@@ -1,0 +1,93 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Rust targets
+        run: rustup update stable && rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Checks
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo test --locked --workspace
+
+      - name: Resolve version and channel
+        run: |
+          set -eu
+          VERSION="${GITHUB_REF_NAME#v}"
+          CARGO_VERSION="$(awk -F'"' '/^version = / {print $2; exit}' Cargo.toml)"
+          if [ "$VERSION" != "$CARGO_VERSION" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match Cargo version ${CARGO_VERSION}" >&2
+            exit 1
+          fi
+          case "$VERSION" in
+            *-*) CHANNEL=preview; PRERELEASE="--prerelease" ;;
+            *)   CHANNEL=stable;  PRERELEASE="" ;;
+          esac
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "CHANNEL=$CHANNEL" >> "$GITHUB_ENV"
+          echo "PRERELEASE=$PRERELEASE" >> "$GITHUB_ENV"
+
+      - name: Build universal app
+        run: |
+          set -eu
+          export LULL_VERSION="$VERSION"
+          export LULL_CHANNEL="$CHANNEL"
+          cargo build --locked --release -p lull-ui --target aarch64-apple-darwin
+          cargo build --locked --release -p lull-ui --target x86_64-apple-darwin
+
+          APP=target/Lull.app
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp apps/lull-ui/Info.plist "$APP/Contents/"
+          cp apps/lull-ui/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+          lipo -create \
+            target/aarch64-apple-darwin/release/lull-ui \
+            target/x86_64-apple-darwin/release/lull-ui \
+            -output "$APP/Contents/MacOS/Lull"
+          plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
+          plutil -replace CFBundleVersion -string "$GITHUB_RUN_NUMBER" "$APP/Contents/Info.plist"
+          codesign --force --sign - "$APP"
+          codesign --verify --strict "$APP"
+          lipo -info "$APP/Contents/MacOS/Lull"
+
+          ditto -c -k --keepParent "$APP" "Lull-$VERSION.zip"
+          shasum -a 256 "Lull-$VERSION.zip" > "Lull-$VERSION.zip.sha256"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          NOTES=$(cat <<'EOF'
+          Universal macOS 13+ build for Apple Silicon and Intel.
+
+          This build is ad hoc signed, not notarized by Apple. On first launch,
+          use System Settings > Privacy & Security > Open Anyway if macOS blocks it.
+
+          Verify the download with:
+
+              shasum -a 256 -c Lull-<version>.zip.sha256
+          EOF
+          )
+          gh release create "$GITHUB_REF_NAME" \
+            "Lull-$VERSION.zip#Lull $VERSION (universal macOS app)" \
+            "Lull-$VERSION.zip.sha256#SHA-256 checksum" \
+            --title "Lull $VERSION" \
+            --notes "$NOTES" \
+            --generate-notes \
+            --verify-tag \
+            $PRERELEASE

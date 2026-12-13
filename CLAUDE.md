@@ -64,7 +64,10 @@ open target/Lull.app
 ```
 
 Do not commit, push, publish a Release, or change remote repository settings
-without an explicit user request.
+without an explicit user request. When a release is requested, use
+`scripts/release.sh <version>`; it bumps the workspace version, tags, and lets
+the GitHub Actions release workflow build and publish the universal app. Do not
+upload release assets by hand.
 
 ## Known boundaries
 
@@ -82,6 +85,8 @@ without an explicit user request.
   from logical index.
 - No fan control, process priority changes, automatic cleanup, or system
   tuning.
+- Release assets are ad hoc signed and not notarized; the release workflow
+  builds arm64 + x86_64 and publishes `Lull-<version>.zip` with a checksum.
 
 ## Working style
 
