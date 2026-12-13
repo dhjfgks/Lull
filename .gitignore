@@ -1,0 +1,39 @@
+# Rust 构建产物。target 在本机是指向外部缓存的符号链接，整目录忽略。
+# 注意：Cargo.lock 是工作区二进制的锁定文件，必须跟踪（CI 用 --locked 构建），不要忽略。
+# 不带尾斜杠：同时覆盖符号链接本身与实体目录。
+/target
+
+# bundle.sh / quiet-isolate.py 生成的应用包（在 target/ 内，已被上一条覆盖；此处防误写到仓库其他位置）
+*.app
+*.dmg
+
+# Instruments 原始 .trace 包：体积大且含本机路径（scripts/quiet-trace.py 注明 Do not share raw traces）。
+# 只归档导出的 XML/txt 到 docs/quiet-2026-12-13/traces/。
+*.trace
+
+# macOS
+.DS_Store
+**/.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Python 测量脚本（scripts/quiet*.py、quiet-state.py 等）
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# 编辑器与本地环境
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.env
+.env.*
+!.env.example
+
+# 说明：docs/quiet-2026-12-13/ 下的 CSV、LOG、XML 是有意归档的原始记录数据（见该目录 README.md），
+# 不要添加 *.csv / *.log / *.xml 之类全局忽略规则误伤它们。
