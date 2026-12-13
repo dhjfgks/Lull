@@ -72,15 +72,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          NOTES=$(cat <<'EOF'
+          NOTES=$(cat <<EOF
           Universal macOS 13+ build for Apple Silicon and Intel.
+          Update channel: $CHANNEL.
 
           This build is ad hoc signed, not notarized by Apple. On first launch,
           use System Settings > Privacy & Security > Open Anyway if macOS blocks it.
 
           Verify the download with:
 
-              shasum -a 256 -c Lull-<version>.zip.sha256
+              shasum -a 256 -c Lull-$VERSION.zip.sha256
           EOF
           )
           gh release create "$GITHUB_REF_NAME" \
