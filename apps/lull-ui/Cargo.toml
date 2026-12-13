@@ -16,6 +16,8 @@ cpui-desktop = "0.3.0"
 lull-core = { path = "../../crates/lull-core" }
 lull-macos = { path = "../../crates/lull-macos" }
 lull-model = { path = "../../crates/lull-model" }
+quick-xml = "0.41"
+semver = "1"
 ureq = { version = "2.12", default-features = false, features = ["tls"] }
 
 [dev-dependencies]

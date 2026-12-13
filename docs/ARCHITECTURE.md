@@ -4,7 +4,7 @@
 
 cpui 使用 CPU 渲染；cpui-desktop 利用 AppKit NSStatusItem / NSMenu 和用户本地锁、Unix socket，包含一个监听线程。未引入独立服务或自建渲染循环。LSUIElement 仅对 .app 生效。菜单栏默认是一个紧凑 NSStatusItem：自绘视图绘制电池环、中心波形、底部网络点与 CPU/内存活动条。悬停状态项打开统一概览 NSPopover；悬停概览行时对应详情从侧边以第二个 Transient NSPopover 弹出，概览保留。设置可切回五枚分项 NSStatusItem（CPU/内存/网络/磁盘/电池），任一打开时切换到对应详情。详情页可见时采样页为 Page::Popover（进程扫描 + 快照内存）；紧凑概览使用 Page::Overview，空闲紧凑栏也以 Page::Overview 低频运行以维持活动条。分项「仅图标」且所有面板关闭时停采，与窗口共用同一采样生命周期。
 
-apps/lull-ui 的 main、app、menubar、dashboard 分别管理入口、生命周期、菜单与视图；update 子模块只在用户点击检查时启动后台线程，用 ureq 读取 `github.com/.../releases/latest` 的跳转并在主线程轮询结果，不访问 GitHub REST API。lull-macos 独占 Mach 与 sysctl 边界，lull-core 以相邻两组计数器计算占比，lull-model 只保存共享类型。lull-cli 独立读取一次差分快照，lull-bench 从外部测量指定进程。
+apps/lull-ui 的 main、app、menubar、dashboard 分别管理入口、生命周期、菜单与视图；version 子模块从编译期 `LULL_VERSION`/`LULL_CHANNEL` 读取版本通道，update 子模块只在用户点击检查时启动后台线程：正式版用 ureq 读取 `github.com/.../releases/latest` 的跳转，预览版解析 `releases.atom`，开发版跳过；主线程轮询结果，不访问 GitHub REST API。lull-macos 独占 Mach 与 sysctl 边界，lull-core 以相邻两组计数器计算占比，lull-model 只保存共享类型。lull-cli 独立读取一次差分快照，lull-bench 从外部测量指定进程。
 
 ## 按需采样
 
@@ -20,7 +20,7 @@ Dashboard 只接收新时间戳。CPU 历史按 60 秒及 61 点双重上限淘�
 
 ## Phase 2 · 按需诊断
 
-页面选择通过原子值传给同一线程，下次采样生效。概览不枚举进程或存储驱动；进程页将整体周期调到约 3 秒，磁盘页沿用自动/节能周期，数据卷容量缓存 30 秒。退出相应页面后采集器丢弃差分基线，重新进入时先建立基线。
+页面选择通过原子值传给同一线程，下次采样生效。概览不枚举进程或存储驱动；进程页将整体周期调到约 5 秒，磁盘页沿用自动/节能周期，数据卷容量缓存 30 秒。退出相应页面后采集器丢弃差分基线，重新进入时先建立基线。
 
 进程详情只读采集 PID、PPID、进程组和资源计数；「退出 / 强制退出」由面板内二次确认触发，信号调用封装在 lull-macos，UI 不直接使用 libc。进程扫描在读取 proc_taskallinfo 前后各读取一次 rusage，启动标识变化或进程已结束则舍弃。跨帧以 PID、启动 ticks 和 BSD 启动时间联合匹配，按每个进程的采样时间换算速率。保留上一轮计数，不保留退出进程。虚拟列表只布局可见行，快照、筛选或排序变化时更新索引。不可用的速率排在有效值之后。
 

@@ -87,7 +87,7 @@ target/release/lull-ui --quit
 <details>
 <summary>数据口径与采样节奏</summary>
 
-- 概览、历史和磁盘页在 Dashboard 聚焦时约每秒更新，失焦或节能时约每 3 秒；进程页约每 3 秒。
+- 概览、历史和磁盘页在 Dashboard 聚焦时约每秒更新，失焦或节能时约每 3 秒；进程页约每 5 秒。
 - 首个 CPU 和网络样本只建立基线。休眠唤醒、计数器重置或页面切换会重建基线。
 - 历史只保留最近 60 秒，最多 61 点；关闭、最小化或隐藏窗口会清空。
 - 内存的活跃、非活跃、锁定、压缩各自以物理内存为分母，不合并为“已用”；分类可能重叠。
@@ -117,9 +117,30 @@ target/release/lullmon disk 2
 
 默认无子命令的快照不采进程或磁盘。报告间隔默认 1 秒，可设 1–60 秒；进程默认显示前 20，最多 10000。名称来自内核短名，可能截断。
 
-## 更新
+## 更新与版本通道
 
-设置页和窗口底部有「检查更新」。点击后读取 `github.com/dhjfgks/Lull/releases/latest` 的跳转，从最终 URL 解析最新 tag；**不访问 `api.github.com`，不上传设备信息，也没有后台自动检查**。发现新版本时打开 Release 页面手动下载；仓库尚未发布 Release 时会显示提示。
+| 通道 | 当前版本示例 | 检查来源 | 行为 |
+| --- | --- | --- | --- |
+| 正式版 | `v0.2.0` | `releases/latest` 的跳转 | 只接受正式版本 |
+| 预览版 | `v0.2.0-preview.1` | `releases.atom` 公共订阅 | 接受预览与更新的正式版本 |
+| 开发版 | `v0.1.0 · 开发版` | 不联网检查 | 直接查看版本记录 |
+
+设置页和窗口底部会显示当前版本与通道。检查更新只在用户点击时发起：正式版读取 `releases/latest` 跳转，预览版读取 `releases.atom`，并都使用语义化版本比较；**不访问 `api.github.com`，不上传设备信息，也没有后台自动检查**。开发版不检查更新。
+
+构建不同通道：
+
+```sh
+# 正式版（默认）
+sh scripts/bundle.sh
+
+# 预览版
+LULL_VERSION=0.2.0-preview.1 LULL_CHANNEL=preview LULL_BUILD=2 sh scripts/bundle.sh
+
+# 开发版
+LULL_CHANNEL=dev sh scripts/bundle.sh
+```
+
+`bundle.sh` 会把版本写入应用的 `Info.plist`，并让二进制在编译期记录相同版本和通道。
 
 ## 安全边界
 

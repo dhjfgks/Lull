@@ -34,7 +34,7 @@ fn page_subtitle(page: Page, eco: bool, focused: bool) -> &'static str {
         Page::Overview | Page::Popover if eco => "节能更新 · 每 3 秒",
         Page::Overview | Page::Popover if focused => "实时更新 · 每秒",
         Page::Overview | Page::Popover => "后台更新 · 每 3 秒",
-        Page::Processes => "进程与资源 · 每 3 秒",
+        Page::Processes => "进程与资源 · 每 5 秒",
         Page::Disk => "容量与磁盘活动",
         Page::History => "最近 60 秒的内存、压力与网络",
         Page::Hardware => "温度、功耗、电池与传感器 · 约 10 秒",
@@ -208,7 +208,7 @@ impl Dashboard {
                         ui.sidebar_label("应用");
                         ui.sidebar_item(&mut page, Page::Settings, "设置")
                             .icon(IconName::Settings);
-                        ui.text(format!("v{}", env!("CARGO_PKG_VERSION")))
+                        ui.text(crate::version::current().display())
                             .text_sm()
                             .muted();
                     });
@@ -395,55 +395,65 @@ impl Dashboard {
 
     fn update_card(&mut self, ui: &mut Ui<'_>) {
         let status = self.update.status().clone();
+        let current = crate::version::current();
+        let can_check = current.can_check();
+        let subtitle = format!("GitHub Releases · {}", current.channel.label());
         ui.card().w_fill().h(228).children(|ui| {
-            card_head(
-                ui,
-                IconName::Refresh,
-                TEAL,
-                "更新",
-                "GitHub Releases",
-                |ui| {
-                    ui.badge(format!("v{}", env!("CARGO_PKG_VERSION")));
-                },
-            );
+            card_head(ui, IconName::Refresh, TEAL, "更新", &subtitle, |ui| {
+                ui.badge(current.short());
+            });
             ui.column()
                 .w_fill()
                 .gap(2)
                 .p(10)
                 .bg_muted()
                 .rounded_md()
-                .children(|ui| match &status {
-                    crate::update::UpdateStatus::Idle => {
-                        ui.text("尚未检查最新版本").text_sm().muted();
+                .children(|ui| {
+                    if !can_check {
+                        ui.text("开发版不检查更新").text_sm().muted();
+                        ui.text("使用预览版或正式版构建时才会检查。")
+                            .text_sm()
+                            .muted();
+                        return;
                     }
-                    crate::update::UpdateStatus::Checking => {
-                        ui.text("正在检查新版本…").text_sm().muted();
-                    }
-                    crate::update::UpdateStatus::NoRelease => {
-                        ui.text("尚未发布可用版本").text_sm().muted();
-                        ui.text("有新版本时会在这里提示。").text_sm().muted();
-                    }
-                    crate::update::UpdateStatus::Current => {
-                        ui.text("当前已是最新版本").text_sm();
-                    }
-                    crate::update::UpdateStatus::Available(info) => {
-                        ui.text(format!("发现新版本 v{}", info.version)).text_sm();
-                        ui.text("打开下载页获取新版本。").text_sm().muted();
-                    }
-                    crate::update::UpdateStatus::Failed(error) => {
-                        let danger = ui.theme().danger;
-                        ui.text("检查失败").text_sm().text_color(danger);
-                        ui.text(error).text_sm().muted();
+                    match &status {
+                        crate::update::UpdateStatus::Idle => {
+                            ui.text("尚未检查最新版本").text_sm().muted();
+                        }
+                        crate::update::UpdateStatus::Checking => {
+                            ui.text("正在检查新版本…").text_sm().muted();
+                        }
+                        crate::update::UpdateStatus::Dev => {
+                            ui.text("开发版不检查更新").text_sm().muted();
+                        }
+                        crate::update::UpdateStatus::NoRelease => {
+                            ui.text("尚未发布可用版本").text_sm().muted();
+                            ui.text("有新版本时会在这里提示。").text_sm().muted();
+                        }
+                        crate::update::UpdateStatus::Current => {
+                            ui.text("当前已是最新版本").text_sm();
+                        }
+                        crate::update::UpdateStatus::Available(info) => {
+                            ui.text(format!("发现{} v{}", info.channel.label(), info.version))
+                                .text_sm();
+                            ui.text("打开下载页获取新版本。").text_sm().muted();
+                        }
+                        crate::update::UpdateStatus::Failed(error) => {
+                            let danger = ui.theme().danger;
+                            ui.text("检查失败").text_sm().text_color(danger);
+                            ui.text(error).text_sm().muted();
+                        }
                     }
                 });
             ui.text("仅在你点击时联网检查版本。").text_sm().muted();
             ui.row().w_fill().gap(8).children(|ui| {
-                if ui
-                    .button("检查更新")
-                    .outline()
-                    .icon(IconName::Refresh)
-                    .loading(matches!(&status, crate::update::UpdateStatus::Checking))
-                    .clicked()
+                if can_check
+                    && ui
+                        .button("检查更新")
+                        .outline()
+                        .icon(IconName::Refresh)
+                        .loading(matches!(&status, crate::update::UpdateStatus::Checking))
+                        .clicked()
                 {
                     self.update.check(ui.waker());
                 }
@@ -470,8 +480,10 @@ impl Dashboard {
 
     fn footer(&mut self, ui: &mut Ui<'_>, has_tray: bool) {
         let status = self.update.status().clone();
+        let current = crate::version::current();
+        let can_check = current.can_check();
         ui.row().w_fill().items_center().gap(8).children(|ui| {
-            ui.text(format!("Lull v{}", env!("CARGO_PKG_VERSION")))
+            ui.text(format!("Lull {}", current.display()))
                 .text_sm()
                 .muted();
             match &status {
@@ -485,11 +497,13 @@ impl Dashboard {
                     ui.badge("已是最新").success();
                 }
                 crate::update::UpdateStatus::Available(info) => {
-                    ui.badge(format!("v{} 可用", info.version)).primary();
+                    ui.badge(format!("{} v{} 可用", info.channel.label(), info.version))
+                        .primary();
                 }
                 crate::update::UpdateStatus::Failed(_) => {
                     ui.badge("更新检查失败").danger();
                 }
+                crate::update::UpdateStatus::Dev => {}
                 crate::update::UpdateStatus::Idle => {}
             }
             if !has_tray {
@@ -497,15 +511,19 @@ impl Dashboard {
                 ui.text("菜单栏不可用").text_sm().text_color(danger);
             }
             ui.spacer();
-            if ui
-                .button("检查更新")
-                .small()
-                .ghost()
-                .icon(IconName::Refresh)
-                .loading(matches!(&status, crate::update::UpdateStatus::Checking))
-                .clicked()
-            {
-                self.update.check(ui.waker());
+            if can_check {
+                if ui
+                    .button("检查更新")
+                    .small()
+                    .ghost()
+                    .icon(IconName::Refresh)
+                    .loading(matches!(&status, crate::update::UpdateStatus::Checking))
+                    .clicked()
+                {
+                    self.update.check(ui.waker());
+                }
+            } else {
+                ui.text("开发版不检查更新").text_sm().muted();
             }
             if ui.button("退出 Lull").small().outline().clicked() {
                 ui.quit();

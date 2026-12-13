@@ -53,6 +53,7 @@ cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
 cargo build --locked --workspace --release
+LULL_VERSION=0.2.0-preview.1 LULL_CHANNEL=preview LULL_BUILD=2 sh scripts/bundle.sh
 ```
 
 For a local preview:
@@ -69,8 +70,10 @@ without an explicit user request.
 
 - The compact menu bar keeps a low-frequency sampler alive even with no panel
   open; the segmented icon-only mode stops sampling when closed.
-- Update checks are user-initiated and use the `releases/latest` redirect on
-  github.com, never the GitHub REST API. No Release has been published yet.
+- Update checks are user-initiated. Stable builds use the `releases/latest`
+  redirect, preview builds parse `releases.atom`, and development builds skip
+  the check. Never use the GitHub REST API. Versions are semantic and carry an
+  explicit dev/preview/stable channel. No Release has been published yet.
 - Hardware readings are best-effort: no AppleSMC key is guaranteed across
   chips or macOS versions, ANE utilization is unsupported, and storage
   temperature is not collected.

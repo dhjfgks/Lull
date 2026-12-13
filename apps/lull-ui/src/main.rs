@@ -6,6 +6,7 @@ mod menubar;
 mod sampler;
 mod settings;
 mod update;
+mod version;
 
 use activity::Page;
 use cpui_desktop::{Acquired, SingleInstance};
