@@ -1,6 +1,7 @@
 """Balanced leave-one-out runs with the bench-isolation feature only."""
 import os
 from pathlib import Path
+import plistlib
 import shutil
 import subprocess as sp
 import sys
@@ -15,6 +16,13 @@ bundle=out/"Lull.app"
 app=bundle/"Contents/MacOS/Lull"
 app.parent.mkdir(parents=True)
 shutil.copy(APP.parents[1]/"Info.plist",bundle/"Contents")
+info_path = bundle/"Contents/Info.plist"
+with info_path.open("rb") as f:
+    info = plistlib.load(f)
+info["CFBundleIdentifier"] = "local.dev.lull.isolation"
+info["CFBundleName"] = "Lull Isolation"
+with info_path.open("wb") as f:
+    plistlib.dump(info, f)
 shutil.copy("target/quiet-build/release/lull-ui",app)
 sp.run(["codesign","--force","--sign","-",bundle],check=True)
 sp.run(["codesign","--verify","--strict",bundle],check=True)
