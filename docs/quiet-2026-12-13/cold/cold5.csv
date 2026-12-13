@@ -1,0 +1,3 @@
+end_local,pid,phase,seconds,wall_s,cpu_ms,cpu_pct,start_bytes,end_bytes,package_idle,interrupt,interrupt_per_s
+2026-12-13T02:25:43+08:00,89127,launch,5.00508,5.00508,288.8103,5.770339,,28853280,1,86,17.1825
+2026-12-13T02:26:08+08:00,89127,stable,25.00006,25.00007,39.2072,0.156828,28853280,28607520,1,33,1.32
