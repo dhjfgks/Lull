@@ -4,7 +4,7 @@
 
 cpui 使用 CPU 渲染；cpui-desktop 利用 AppKit NSStatusItem / NSMenu 和用户本地锁、Unix socket，包含一个监听线程。未引入独立服务或自建渲染循环。LSUIElement 仅对 .app 生效。菜单栏默认是一个紧凑 NSStatusItem：自绘视图绘制电池环、中心波形、底部网络点与 CPU/内存活动条。悬停状态项打开统一概览 NSPopover；悬停概览行时对应详情从侧边以第二个 Transient NSPopover 弹出，概览保留。设置可切回五枚分项 NSStatusItem（CPU/内存/网络/磁盘/电池），任一打开时切换到对应详情。详情页可见时采样页为 Page::Popover（进程扫描 + 快照内存）；紧凑概览使用 Page::Overview，空闲紧凑栏也以 Page::Overview 低频运行以维持活动条。分项「仅图标」且所有面板关闭时停采，与窗口共用同一采样生命周期。
 
-apps/lull-ui 的 main、app、menubar、dashboard 分别管理入口、生命周期、菜单与视图；version 子模块从编译期 `LULL_VERSION`/`LULL_CHANNEL` 读取版本通道，update 子模块只在用户点击检查时启动后台线程：正式版用 ureq 读取 `github.com/.../releases/latest` 的跳转，预览版解析 `releases.atom`，开发版跳过；主线程轮询结果，不访问 GitHub REST API。lull-macos 独占 Mach 与 sysctl 边界，lull-core 以相邻两组计数器计算占比，lull-model 只保存共享类型。lull-cli 独立读取一次差分快照，lull-bench 从外部测量指定进程。
+apps/lull-ui 的 main、app、menubar、dashboard 分别管理入口、生命周期、菜单与视图；version 子模块从编译期 `LULL_VERSION`/`LULL_CHANNEL` 读取版本通道，设置页保存的更新通道可以覆盖它；update 子模块只在用户点击检查时启动后台线程：正式版用 ureq 读取 `github.com/.../releases/latest` 的跳转，预览版解析 `releases.atom`，开发版跳过；主线程轮询结果，不访问 GitHub REST API。lull-macos 独占 Mach 与 sysctl 边界，lull-core 以相邻两组计数器计算占比，lull-model 只保存共享类型。lull-cli 独立读取一次差分快照，lull-bench 从外部测量指定进程。
 
 ## 按需采样
 

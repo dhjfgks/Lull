@@ -1,4 +1,5 @@
 use crate::activity::{Activity, Page};
+use crate::version::Channel;
 use cpui::{Bitmap, Color, IconName, Rect, Sizing, Style, Ui};
 use lull_core::history::History;
 use lull_model::{Detail, Metric, OverviewDetail, Snapshot, Traffic};
@@ -307,7 +308,7 @@ impl Dashboard {
     fn settings_page(&mut self, ui: &mut Ui<'_>) {
         let before = self.settings;
         ui.row().w_fill().gap(12).children(|ui| {
-            ui.card().w_fill().h(228).children(|ui| {
+            ui.card().w_fill().h(270).children(|ui| {
                 card_head(
                     ui,
                     IconName::Sidebar,
@@ -396,12 +397,33 @@ impl Dashboard {
     fn update_card(&mut self, ui: &mut Ui<'_>) {
         let status = self.update.status().clone();
         let current = crate::version::current();
-        let can_check = current.can_check();
-        let subtitle = format!("GitHub Releases · {}", current.channel.label());
-        ui.card().w_fill().h(228).children(|ui| {
+        let before_channel = self.settings.update_channel;
+        let channel = self.settings.update_channel;
+        let can_check = channel != Channel::Dev;
+        let subtitle = format!("GitHub Releases · {}", channel.label());
+        ui.card().w_fill().h(270).children(|ui| {
             card_head(ui, IconName::Refresh, TEAL, "更新", &subtitle, |ui| {
                 ui.badge(current.short());
             });
+            ui.row().w_fill().items_center().children(|ui| {
+                ui.text("更新通道").text_sm().muted();
+                ui.spacer();
+                ui.select(
+                    &mut self.settings.update_channel,
+                    &[
+                        (Channel::Stable, "正式版"),
+                        (Channel::Preview, "预览版"),
+                        (Channel::Dev, "开发版"),
+                    ],
+                )
+                .w(120);
+            });
+            if self.settings.update_channel != before_channel {
+                self.update.reset();
+            }
+            ui.text("开发版不检查；预览版读取 Atom；正式版只接受正式版本。")
+                .text_sm()
+                .muted();
             ui.column()
                 .w_fill()
                 .gap(2)
@@ -411,7 +433,7 @@ impl Dashboard {
                 .children(|ui| {
                     if !can_check {
                         ui.text("开发版不检查更新").text_sm().muted();
-                        ui.text("使用预览版或正式版构建时才会检查。")
+                        ui.text("选择预览版或正式版通道后可检查。")
                             .text_sm()
                             .muted();
                         return;
@@ -455,7 +477,7 @@ impl Dashboard {
                         .loading(matches!(&status, crate::update::UpdateStatus::Checking))
                         .clicked()
                 {
-                    self.update.check(ui.waker());
+                    self.update.check(self.settings.update_channel, ui.waker());
                 }
                 match &status {
                     crate::update::UpdateStatus::Available(info) => {
@@ -481,11 +503,15 @@ impl Dashboard {
     fn footer(&mut self, ui: &mut Ui<'_>, has_tray: bool) {
         let status = self.update.status().clone();
         let current = crate::version::current();
-        let can_check = current.can_check();
+        let channel = self.settings.update_channel;
+        let can_check = channel != Channel::Dev;
         ui.row().w_fill().items_center().gap(8).children(|ui| {
             ui.text(format!("Lull {}", current.display()))
                 .text_sm()
                 .muted();
+            if channel != current.channel {
+                ui.badge(format!("更新：{}", channel.label()));
+            }
             match &status {
                 crate::update::UpdateStatus::Checking => {
                     ui.badge("检查中").warning();
@@ -520,7 +546,7 @@ impl Dashboard {
                     .loading(matches!(&status, crate::update::UpdateStatus::Checking))
                     .clicked()
                 {
-                    self.update.check(ui.waker());
+                    self.update.check(self.settings.update_channel, ui.waker());
                 }
             } else {
                 ui.text("开发版不检查更新").text_sm().muted();

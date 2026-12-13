@@ -2,6 +2,7 @@
 //! `~/Library/Application Support/Lull/settings`.
 //! New keys must keep old files loadable (unknown lines are ignored).
 use crate::menubar::{KIND_BATTERY, KIND_CPU, KIND_DISK, KIND_NETWORK};
+use crate::version::Channel;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,6 +19,8 @@ pub struct Settings {
     /// One compact status item (waveform, CPU/memory bars, chevron) instead
     /// of one item per kind. The compact bar is always live.
     pub compact: bool,
+    /// Release channel used for update checks; defaults to the build channel.
+    pub update_channel: Channel,
 }
 
 impl Default for Settings {
@@ -30,6 +33,7 @@ impl Default for Settings {
             show_battery: true,
             menu_style: 0,
             compact: true,
+            update_channel: crate::version::current().channel,
         }
     }
 }
@@ -95,6 +99,9 @@ impl Settings {
                     }
                 }
                 "compact" => s.compact = on,
+                "update_channel" => {
+                    s.update_channel = Channel::from_slug(v.trim()).unwrap_or(s.update_channel)
+                }
                 _ => {}
             }
         }
@@ -108,7 +115,7 @@ impl Settings {
             return;
         }
         let text = format!(
-            "cpu={}\nmemory={}\nnetwork={}\ndisk={}\nbattery={}\nmenu_style={}\ncompact={}\n",
+            "cpu={}\nmemory={}\nnetwork={}\ndisk={}\nbattery={}\nmenu_style={}\ncompact={}\nupdate_channel={}\n",
             self.show_cpu as u8,
             self.show_memory as u8,
             self.show_network as u8,
@@ -116,6 +123,7 @@ impl Settings {
             self.show_battery as u8,
             self.menu_style,
             self.compact as u8,
+            self.update_channel.slug(),
         );
         let _ = std::fs::write(path, text);
     }

@@ -18,7 +18,15 @@ impl Channel {
         }
     }
 
-    fn from_slug(value: &str) -> Option<Self> {
+    pub fn slug(self) -> &'static str {
+        match self {
+            Self::Dev => "dev",
+            Self::Preview => "preview",
+            Self::Stable => "stable",
+        }
+    }
+
+    pub(crate) fn from_slug(value: &str) -> Option<Self> {
         match value.trim().to_ascii_lowercase().as_str() {
             "dev" | "development" => Some(Self::Dev),
             "preview" | "beta" | "rc" => Some(Self::Preview),
@@ -55,10 +63,6 @@ impl Current {
 
     pub fn short(&self) -> String {
         format!("v{}", self.version)
-    }
-
-    pub fn can_check(&self) -> bool {
-        self.channel != Channel::Dev
     }
 }
 

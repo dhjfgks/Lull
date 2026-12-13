@@ -73,7 +73,8 @@ without an explicit user request.
 - Update checks are user-initiated. Stable builds use the `releases/latest`
   redirect, preview builds parse `releases.atom`, and development builds skip
   the check. Never use the GitHub REST API. Versions are semantic and carry an
-  explicit dev/preview/stable channel. No Release has been published yet.
+  explicit dev/preview/stable channel. Settings may override the update
+  channel at runtime. No Release has been published yet.
 - Hardware readings are best-effort: no AppleSMC key is guaranteed across
   chips or macOS versions, ANE utilization is unsupported, and storage
   temperature is not collected.

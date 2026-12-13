@@ -71,15 +71,24 @@ impl UpdateState {
         }
     }
 
-    pub fn check(&mut self, waker: cpui::Waker) {
+    pub fn reset(&mut self) {
+        self.status = UpdateStatus::Idle;
+        self.rx = None;
+    }
+
+    pub fn check(&mut self, channel: Channel, waker: cpui::Waker) {
         if matches!(self.status, UpdateStatus::Checking) {
             return;
         }
-        let current = version::current().clone();
-        if !current.can_check() {
+        if channel == Channel::Dev {
             self.status = UpdateStatus::Dev;
+            self.rx = None;
             return;
         }
+        let current = Current {
+            version: version::current().version.clone(),
+            channel,
+        };
         self.status = UpdateStatus::Checking;
         let (tx, rx) = mpsc::channel();
         self.rx = Some(rx);
