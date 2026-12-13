@@ -1,0 +1,22 @@
+[package]
+name = "lull-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "alloc", "NSWorkspace", "NSImage", "NSBitmapImageRep", "NSGraphics", "NSImageRep", "NSGraphicsContext", "objc2-core-graphics", "NSStatusBar", "NSStatusItem", "NSPopover", "NSMenu", "NSMenuItem", "NSView", "NSViewController", "NSButton", "NSTextField", "NSImageView", "NSColor", "NSFont", "NSApplication", "NSEvent", "NSFontDescriptor", "NSText", "NSParagraphStyle", "NSResponder", "NSStatusBarButton", "NSButtonCell", "NSControl", "NSColor", "NSGraphicsContext", "NSTrackingArea", "NSBezierPath", "objc2-core-foundation", "objc2-quartz-core"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSGeometry", "NSURL"] }
+
+[dependencies]
+cpui = "0.3.0"
+cpui-desktop = "0.3.0"
+lull-core = { path = "../../crates/lull-core" }
+lull-macos = { path = "../../crates/lull-macos" }
+lull-model = { path = "../../crates/lull-model" }
+ureq = { version = "2.12", default-features = false, features = ["tls"] }
+
+[dev-dependencies]
+cpui-test = "0.3.0"
