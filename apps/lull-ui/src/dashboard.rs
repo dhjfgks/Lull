@@ -1,8 +1,8 @@
 use crate::activity::{Activity, Page};
-use cpui::{Color, IconName, Rect, Sizing, Style, Ui};
+use cpui::{Bitmap, Color, IconName, Rect, Sizing, Style, Ui};
 use lull_core::history::History;
 use lull_model::{Detail, Metric, OverviewDetail, Snapshot, Traffic};
-use std::fmt;
+use std::{fmt, sync::OnceLock};
 mod trends;
 
 const BLUE: Color = Color::hex(0x4189e5);
@@ -11,6 +11,12 @@ const GREEN: Color = Color::hex(0x22a06b);
 const ORANGE: Color = Color::hex(0xd97706);
 const PURPLE: Color = Color::hex(0x8b5cf6);
 const RED: Color = Color::hex(0xd64845);
+
+fn app_icon() -> Option<&'static Bitmap> {
+    static ICON: OnceLock<Option<Bitmap>> = OnceLock::new();
+    ICON.get_or_init(|| Bitmap::from_png(include_bytes!("../AppIcon-brand.png")).ok())
+        .as_ref()
+}
 
 fn page_title(page: Page) -> &'static str {
     match page {
@@ -159,20 +165,27 @@ impl Dashboard {
                 .children(|ui| {
                     let t = ui.theme();
                     ui.row().gap(10).items_center().children(|ui| {
-                        ui.container(
-                            Style::row()
-                                .w(30)
-                                .h(30)
-                                .bg(t.accent)
-                                .rounded(9)
-                                .items_center()
-                                .justify_center(),
-                        )
-                        .children(|ui| {
-                            ui.icon(IconName::Moon)
-                                .size(18)
-                                .text_color(t.accent_foreground);
-                        });
+                        if let Some(icon) = app_icon() {
+                            ui.container(Style::row().w(30).h(30).rounded(8).overflow_hidden())
+                                .children(|ui| {
+                                    ui.image(icon).alt("Lull").w(30).h(30);
+                                });
+                        } else {
+                            ui.container(
+                                Style::row()
+                                    .w(30)
+                                    .h(30)
+                                    .bg(t.accent)
+                                    .rounded(8)
+                                    .items_center()
+                                    .justify_center(),
+                            )
+                            .children(|ui| {
+                                ui.icon(IconName::Moon)
+                                    .size(18)
+                                    .text_color(t.accent_foreground);
+                            });
+                        }
                         ui.column().gap(0).children(|ui| {
                             ui.heading("Lull");
                             ui.text("静默系统监视").text_sm().muted();
