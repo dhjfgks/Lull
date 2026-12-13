@@ -1,0 +1,10 @@
+[package]
+name = "lull-bench"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+libc = "0.2"
+mach2 = "0.8.1"
