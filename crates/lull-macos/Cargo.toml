@@ -1,0 +1,17 @@
+[package]
+name = "lull-macos"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+
+[dependencies]
+lull-model = { path = "../lull-model" }
+libc = "0.2"
+mach2 = "0.8.1"
+core-foundation-sys = "0.8.7"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSProcessInfo"] }
+
+[features]
+bench-isolation = []
