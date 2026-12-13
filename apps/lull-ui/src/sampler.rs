@@ -190,13 +190,13 @@ fn run(
                 network,
             }),
         );
-        period = Duration::from_secs(
-            if matches!(active, Page::Processes | Page::Popover) || slow.load(Ordering::Relaxed) {
-                3
-            } else {
-                1
-            },
-        );
+        period = Duration::from_secs(if matches!(active, Page::Processes | Page::Popover) {
+            5
+        } else if slow.load(Ordering::Relaxed) {
+            3
+        } else {
+            1
+        });
         match stop.recv_timeout(period) {
             Ok(Command::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => return Ok(()),
             Ok(Command::Wake) | Err(mpsc::RecvTimeoutError::Timeout) => {}

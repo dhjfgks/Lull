@@ -20,9 +20,11 @@ use mach2::{
 };
 pub use network::Interfaces;
 use std::{
+    collections::HashMap,
     ffi::CStr,
     mem::{offset_of, size_of},
     ptr,
+    sync::Mutex,
     time::Duration,
 };
 
@@ -60,6 +62,9 @@ pub struct Host {
     base: mach_timebase_info,
     page: u64,
     total: Metric<u64>,
+    /// Executable paths keyed by PID + start time. Paths rarely change and
+    /// proc_pidpath is one syscall per process per scan.
+    paths: Mutex<HashMap<(i32, u64), String>>,
 }
 
 impl Host {
@@ -86,6 +91,7 @@ impl Host {
             base,
             page: page as u64,
             total,
+            paths: Mutex::new(HashMap::new()),
         })
     }
 

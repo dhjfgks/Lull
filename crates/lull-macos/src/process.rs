@@ -55,7 +55,6 @@ pub(super) fn label(bytes: &[libc::c_char]) -> String {
 
 impl Host {
     fn process(&self, pid: i32) -> Metric<Process> {
-        let before = usage(pid)?;
         let mut meta = MaybeUninit::<libc::proc_taskallinfo>::zeroed();
         let size = size_of::<libc::proc_taskallinfo>() as i32;
         // SAFETY: matching flavor, writable buffer and exact SDK byte length.
@@ -79,10 +78,7 @@ impl Host {
         let b = meta.pbsd;
         let r = usage(pid)?;
         let stamp = self.stamp();
-        if b.pbi_pid != pid as u32
-            || before.ri_proc_start_abstime != r.ri_proc_start_abstime
-            || r.ri_proc_exit_abstime != 0
-        {
+        if b.pbi_pid != pid as u32 || r.ri_proc_exit_abstime != 0 {
             return Err(Issue::Gone);
         }
         let name = if b.pbi_name[0] == 0 {
@@ -90,16 +86,30 @@ impl Host {
         } else {
             label(&b.pbi_name)
         };
-        let mut path = [0u8; 4096]; // PROC_PIDPATH_SIZE (PATH_MAX)
-        // SAFETY: writable buffer of the exact size libproc expects.
-        let plen = unsafe { libc::proc_pidpath(pid, path.as_mut_ptr().cast(), path.len() as u32) };
-        let exe_path = if plen > 0 {
-            String::from_utf8_lossy(
-                &path[..path.iter().position(|&b| b == 0).unwrap_or(plen as usize)],
-            )
-            .into_owned()
-        } else {
-            String::new()
+        let key = (pid, r.ri_proc_start_abstime);
+        let exe_path = {
+            let mut cache = self.paths.lock().unwrap_or_else(|p| p.into_inner());
+            if let Some(path) = cache.get(&key) {
+                path.clone()
+            } else {
+                let mut path = [0u8; 4096]; // PROC_PIDPATH_SIZE (PATH_MAX)
+                // SAFETY: writable buffer of the exact size libproc expects.
+                let plen =
+                    unsafe { libc::proc_pidpath(pid, path.as_mut_ptr().cast(), path.len() as u32) };
+                let path = if plen > 0 {
+                    String::from_utf8_lossy(
+                        &path[..path.iter().position(|&b| b == 0).unwrap_or(plen as usize)],
+                    )
+                    .into_owned()
+                } else {
+                    String::new()
+                };
+                if cache.len() > 4096 {
+                    cache.clear();
+                }
+                cache.insert(key, path.clone());
+                path
+            }
         };
         let ticks = u128::from(r.ri_user_time) + u128::from(r.ri_system_time);
         let cpu_ns =
